@@ -48,5 +48,7 @@ if (stripos($ctype, 'text/html') !== false) {
     // 再販パートナー募集の枠（中身は kurage_web/partner-bar.js。kurage.exbridge.jp 以外では何も出さない）
     $tag .= '<script src="https://kurage.exbridge.jp/partner-bar.js" defer></script>';
     $body = str_replace('</head>', $tag . '</head>', $body);
+    // 関連する記事（バイブコーディング的仕事ブログ）。AI が引用するこのページからブログへ内部リンク（2026-11-04・当社の公開先だけ）
+    if (($_SERVER['HTTP_HOST'] ?? '') === 'kurage.exbridge.jp' && @include_once __DIR__ . '/vibeblog_related.php') { $body = str_replace('</body>', vb_related(['施設', '公開データ', '名古屋市', 'PDF', '予約'], 'kfacilities') . '</body>', $body); }
 }
 echo $body;
