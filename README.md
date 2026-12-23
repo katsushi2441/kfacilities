@@ -23,7 +23,7 @@ kfacilities/geocode.py      住所→緯度経度（国土地理院 API・キャ
         ▼
 outputs/kfacilities.sqlite  facility / area / slot（施設×場所×日付×時間帯×面）
         │
-        ▼  uvicorn kfacilities.app:app --port 18384
+        ▼  uvicorn kfacilities.app:app --port 8000
 kfacilities/app.py          検索UI・施設ページ（14日表）・/api/search・sitemap・llms.txt・JSON-LD
 ```
 
@@ -33,10 +33,10 @@ kfacilities/app.py          検索UI・施設ページ（14日表）・/api/sear
 uv venv .venv && uv pip install --python .venv/bin/python fastapi uvicorn jinja2 pdfplumber pyyaml requests beautifulsoup4 lxml jpholiday
 # poppler-utils（pdftotext）があると速い。無ければ pdfplumber にフォールバック
 .venv/bin/python -m kfacilities.ingest regions/nagoya.yaml        # 取り込み（初回は地理院ジオコーディングで数分）
-.venv/bin/uvicorn kfacilities.app:app --host 127.0.0.1 --port 18384
+.venv/bin/uvicorn kfacilities.app:app --host 127.0.0.1 --port 8000   # 番号は空いているものに
 ```
 
-常駐は `scripts/kfacilities.service`（systemd user unit・Restart=always）。公開は `php/kfacilities.php`（透過プロキシ）を `scripts/deploy_proxy.sh` で配置。
+常駐は `scripts/kfacilities.service`（systemd user unit・Restart=always。置き場所・番号・公開URLを自社のものに書き換える）。公開は `php/kfacilities.php`（透過プロキシ）を PHP が動く Web サーバーに置き、同じ場所の `kfacilities_config.php` に `<?php define('KFACILITIES_BACKEND', 'http://検索アプリのサーバー:8000');` と書く。公開URLは環境変数 `KFACILITIES_PUBLIC_BASE` で指定する（canonical・サイトマップに使う）。
 
 更新は週1回の再取り込み（多くの施設は「利用日の14日前に確定」）。定期実行は運用側のジョブ基盤に載せる。
 

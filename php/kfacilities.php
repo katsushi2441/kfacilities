@@ -1,12 +1,12 @@
 <?php
 // Kurage 施設検索 (kfacilities) — kurage.exbridge.jp 上の公開入口。
-// 自宅サーバー :18384 への透過プロキシ。UI は相対パスなので
+// 検索アプリ（uvicorn）への透過プロキシ。UI は相対パスなので
 // /kfacilities.php/ (末尾スラッシュ) を起点に PATH_INFO で中継する。
 // バックエンド URL は同ディレクトリの kfacilities_config.php で定義する（リポジトリには含めない）
-//   <?php define('KFACILITIES_BACKEND', 'http://あなたのサーバー:18384');
+//   <?php define('KFACILITIES_BACKEND', 'http://あなたのサーバー:8000');
 $__cfg = __DIR__ . '/kfacilities_config.php';
 if (is_file($__cfg)) { require_once $__cfg; }
-$BACKEND = defined('KFACILITIES_BACKEND') ? KFACILITIES_BACKEND : 'http://127.0.0.1:18384';
+$BACKEND = defined('KFACILITIES_BACKEND') ? KFACILITIES_BACKEND : 'http://127.0.0.1:8000';
 
 if (!isset($_SERVER['PATH_INFO']) || $_SERVER['PATH_INFO'] === '') {
     if (substr($_SERVER['REQUEST_URI'], -1) !== '/' && strpos($_SERVER['REQUEST_URI'], '?') === false) {
@@ -17,7 +17,9 @@ $path = isset($_SERVER['PATH_INFO']) ? $_SERVER['PATH_INFO'] : '/';
 $qs = isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
 
 $ch = curl_init($BACKEND . $path . $qs);
-$headers = array('X-Forwarded-Proto: https', 'X-Forwarded-Host: kurage.exbridge.jp');
+// 受けたホスト名をそのまま渡す（当社の計測を出すかどうかを、アプリ側がこれで決める）
+$__host = preg_replace('/[^A-Za-z0-9.:\-]/', '', (string)($_SERVER['HTTP_HOST'] ?? ''));
+$headers = array('X-Forwarded-Proto: https', 'X-Forwarded-Host: ' . $__host);
 if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $headers[] = 'X-Forwarded-For: ' . $_SERVER['HTTP_X_FORWARDED_FOR']; }
 elseif (!empty($_SERVER['REMOTE_ADDR'])) { $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR']; }
 if (!empty($_SERVER['HTTP_USER_AGENT'])) { $headers[] = 'User-Agent: ' . $_SERVER['HTTP_USER_AGENT']; }
@@ -42,8 +44,9 @@ foreach (explode("\r\n", substr($res, 0, $hsize)) as $h) {
     if (stripos($h, 'Content-Type:') === 0 || stripos($h, 'Cache-Control:') === 0) { header($h); }
 }
 $body = substr($res, $hsize);
-// 計測タグ（kurage 系は kurage.exbridge.jp の simpletrack）を HTML にだけ差し込む
-if (stripos($ctype, 'text/html') !== false) {
+// 当社の計測（simpletrack）と再販パートナー募集の枠は、当社の公開先（kurage.exbridge.jp）の HTML にだけ差し込む。
+// 配布版を置いたサイトからは当社へ通信しない
+if (stripos($ctype, 'text/html') !== false && ($_SERVER['HTTP_HOST'] ?? '') === 'kurage.exbridge.jp') {
     $tag = '<script>(function(){var s=document.createElement("script");s.src="https://kurage.exbridge.jp/simpletrack.php?url="+encodeURIComponent(location.href)+"&ref="+encodeURIComponent(document.referrer);document.head.appendChild(s)})();</script>';
     // 再販パートナー募集の枠（中身は kurage_web/partner-bar.js。kurage.exbridge.jp 以外では何も出さない）
     $tag .= '<script src="https://kurage.exbridge.jp/partner-bar.js" defer></script>';

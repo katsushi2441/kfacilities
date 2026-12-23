@@ -16,8 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{ root }}static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ root }}static/style.css?v={{ version }}">
+{#- 当社のアクセス計測（Google アナリティクス）は当社の公開先でだけ出す。配布版を置いたサイトからは当社へ通信しない -#}
+{% if is_ours(request) %}
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-BP0650KDFR"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-BP0650KDFR');</script>
+{% endif %}
 {% block head %}{% endblock %}
 </head>
 <body>

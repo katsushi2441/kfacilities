@@ -1,6 +1,6 @@
 """Kurage 施設検索 — Web/API（FastAPI）。
 
-  .venv/bin/uvicorn kfacilities.app:app --host 127.0.0.1 --port 18384
+  .venv/bin/uvicorn kfacilities.app:app --host 127.0.0.1 --port 8000
 
 公開は kurage.exbridge.jp/kfacilities.php/ の透過プロキシ経由（相対パスで動く）。
 検索は SQLite の slot 表を引くだけで、LLM は使わない。
@@ -52,7 +52,21 @@ def jdate(d: dt.date) -> str:
     return f"{d.month}月{d.day}日（{WDAY_JA[d.weekday()]}）"
 
 
-templates.env.globals.update(site_name=SITE_NAME, public_base=PUBLIC_BASE, version=__version__, jdate=jdate, time_filters=TIME_FILTERS, kind_label=KIND_LABEL, status_mark=STATUS_MARK)
+OUR_HOSTS = {"kurage.exbridge.jp"}
+
+
+def is_ours(request) -> bool:
+    """当社の公開先（kurage.exbridge.jp）から来た表示かどうか。当社の計測はこのときだけ出す。
+
+    公開入口の php/kfacilities.php は、受けたホスト名を X-Forwarded-Host で渡してくる。
+    """
+    if request is None:
+        return False
+    h = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    return h.split(",")[0].strip().split(":")[0].lower() in OUR_HOSTS
+
+
+templates.env.globals.update(is_ours=is_ours, site_name=SITE_NAME, public_base=PUBLIC_BASE, version=__version__, jdate=jdate, time_filters=TIME_FILTERS, kind_label=KIND_LABEL, status_mark=STATUS_MARK)
 
 
 def parse_date(s: str | None) -> dt.date:

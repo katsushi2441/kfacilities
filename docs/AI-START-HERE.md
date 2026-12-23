@@ -26,7 +26,7 @@ kfacilities/            アプリ本体（FastAPI）
 regions/nagoya.yaml     施設・場所・出典・レイアウト・曜日ルール（この形で他地域を書く）
 tests/                  実PDF7本の回帰テスト（pytest）
 scripts/kfacilities.service  systemd user unit の雛形
-scripts/deploy_proxy.sh php/kfacilities.php  公開用の透過プロキシ（PHP が動くレンタルサーバーに置く）
+php/kfacilities.php     公開用の透過プロキシ（PHP が動くレンタルサーバーに置く・バックエンドは kfacilities_config.php で指定）
 outputs/                取得物・SQLite・取り込みログ（git 管理外）
 ```
 
